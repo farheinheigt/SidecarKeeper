@@ -45,11 +45,20 @@ struct AdvancedSettingsView: View {
                         .accessibilityLabel("Nom de l’iPad")
                 }
                 Section {
-                    Toggle("Toujours utiliser l’iPad comme affichage étendu", isOn: $model.draft.forceExtendedDisplay)
+                    Picker("Mode à utiliser", selection: $model.draft.displayMode) {
+                        ForEach(SidecarDisplayMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel("Mode d’affichage de l’iPad")
+                    Text(model.draft.displayMode.explanation)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 } header: {
                     Text("Affichage Sidecar")
                 } footer: {
-                    Text("Le compagnon ne touche qu’à un écran externe dont le nom contient « Sidecar ». Il ne modifie jamais l’écran principal ni une TV AirPlay. Le changement de disposition est limité à la session macOS courante.")
+                    Text("Le compagnon ne touche qu’à un écran externe nommé « Sidecar ». L’écran principal n’est jamais modifié; les changements sont limités à la session macOS courante.")
                 }
                 Section("Délais (en secondes)") {
                     TextField("Vérification", text: $model.draft.interval, prompt: Text("15"))

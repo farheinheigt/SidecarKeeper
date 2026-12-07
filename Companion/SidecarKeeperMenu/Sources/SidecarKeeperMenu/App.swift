@@ -230,7 +230,7 @@ final class SidecarKeeperMenu: NSObject, NSApplicationDelegate {
             if result.succeeded, let nextAction {
                 if case .disconnectSidecar = nextAction { lastConnectedDevice = nil }
             }
-            updateExtendedDisplay(result.status?.connectedDevice)
+            updateSidecarDisplayMode(result.status?.connectedDevice)
             render(result.status?.pause, failed: !result.succeeded)
             updateContextMenuStatus()
             if let errorMessage = result.errorMessage { presentActionError(errorMessage) }
@@ -245,12 +245,13 @@ final class SidecarKeeperMenu: NSObject, NSApplicationDelegate {
         lastReconnectMenuItem?.title = lastReconnectTitle
     }
 
-    private func updateExtendedDisplay(_ connectedDevice: String?) {
-        guard SidecarDisplayPreferences.forceExtendedDisplay, let connectedDevice else {
+    private func updateSidecarDisplayMode(_ connectedDevice: String?) {
+        let mode = SidecarDisplayPreferences.displayMode
+        guard mode != .system, let connectedDevice else {
             displayModeController.reset()
             return
         }
-        displayModeController.applyExtendedModeIfNeeded(for: connectedDevice)
+        displayModeController.apply(mode: mode, for: connectedDevice)
     }
 
     private func presentActionError(_ message: String) {

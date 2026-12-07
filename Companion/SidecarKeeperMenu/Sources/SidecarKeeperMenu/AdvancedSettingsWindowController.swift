@@ -11,14 +11,14 @@ final class AdvancedSettingsWindowController: NSWindowController {
         self.didApply = didApply
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 590, height: 610),
+            contentRect: NSRect(x: 0, y: 0, width: 720, height: 720),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         window.title = "Réglages SidecarKeeper"
         window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 520, height: 560)
+        window.contentMinSize = NSSize(width: 640, height: 620)
         window.standardWindowButton(.miniaturizeButton)?.isEnabled = false
         window.standardWindowButton(.zoomButton)?.isEnabled = false
         super.init(window: window)
@@ -57,11 +57,13 @@ final class AdvancedSettingsWindowController: NSWindowController {
         }
 
         if !candidate.differsInKeeperConfiguration(from: model.original) {
-            SidecarDisplayPreferences.save(forceExtendedDisplay: candidate.forceExtendedDisplay)
+            SidecarDisplayPreferences.save(displayMode: candidate.displayMode)
             model.markSaved(candidate)
-            model.status = candidate.forceExtendedDisplay
-                ? "Préférence enregistrée. Le mode étendu sera appliqué à la connexion Sidecar détectée."
-                : "Préférence enregistrée. La session affichée n’a pas été modifiée."
+            model.status = switch candidate.displayMode {
+            case .system: "Préférence enregistrée. macOS garde la main sur ce mode."
+            case .extended: "Préférence enregistrée. Le mode étendu sera appliqué à la connexion Sidecar détectée."
+            case .mirrored: "Préférence enregistrée. La recopie sera appliquée à la connexion Sidecar détectée."
+            }
             didApply()
             return
         }
@@ -80,14 +82,14 @@ final class AdvancedSettingsWindowController: NSWindowController {
         model.isApplying = false
         switch result {
         case .applied:
-            SidecarDisplayPreferences.save(forceExtendedDisplay: settings.forceExtendedDisplay)
+            SidecarDisplayPreferences.save(displayMode: settings.displayMode)
             model.markSaved(settings)
             model.status = "Réglages appliqués. Le service Homebrew a redémarré."
             didApply()
         case .validationFailed:
             model.status = "SidecarKeeper a refusé la configuration. Le fichier précédent a été restauré."
         case .restartFailed:
-            SidecarDisplayPreferences.save(forceExtendedDisplay: settings.forceExtendedDisplay)
+            SidecarDisplayPreferences.save(displayMode: settings.displayMode)
             model.markSaved(settings)
             model.status = "Le fichier est enregistré, mais le service n’a pas redémarré. Lance brew services restart sidecarkeeper dans le Terminal."
             didApply()

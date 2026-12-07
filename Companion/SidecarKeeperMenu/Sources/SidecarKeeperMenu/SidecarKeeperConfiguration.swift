@@ -2,7 +2,7 @@ import Foundation
 
 struct AdvancedSettings: Equatable, Sendable {
     var device = ""
-    var forceExtendedDisplay = false
+    var displayMode: SidecarDisplayMode = .system
     var interval = "15"
     var settle = "8"
     var timeout = "30"
@@ -60,7 +60,7 @@ enum SidecarKeeperConfiguration {
             )
         }
         var settings = AdvancedSettings()
-        settings.forceExtendedDisplay = SidecarDisplayPreferences.forceExtendedDisplay
+        settings.displayMode = SidecarDisplayPreferences.displayMode
         guard manager.fileExists(atPath: path) else { return settings }
 
         let data: Data

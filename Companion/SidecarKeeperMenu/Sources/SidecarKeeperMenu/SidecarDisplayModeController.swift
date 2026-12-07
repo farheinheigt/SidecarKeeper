@@ -7,22 +7,26 @@ final class SidecarDisplayModeController {
     private let logger = Logger(subsystem: "fr.farheinheigt.sidecarkeeper-menu", category: "display-mode")
     private var lastIssue: String?
 
-    func applyExtendedModeIfNeeded(for device: String) {
-        guard let issue = Self.forceExtendedMode() else {
+    func apply(mode: SidecarDisplayMode, for device: String) {
+        guard mode != .system else {
+            reset()
+            return
+        }
+        guard let issue = Self.apply(mode: mode) else {
             lastIssue = nil
             return
         }
         guard issue != lastIssue else { return }
 
         lastIssue = issue
-        logger.error("Impossible d’appliquer l’affichage étendu pour \(device, privacy: .private) : \(issue, privacy: .public)")
+        logger.error("Impossible d’appliquer le mode Sidecar \(mode.rawValue, privacy: .public) pour \(device, privacy: .private) : \(issue, privacy: .public)")
     }
 
     func reset() {
         lastIssue = nil
     }
 
-    private static func forceExtendedMode() -> String? {
+    private static func apply(mode: SidecarDisplayMode) -> String? {
         guard let onlineDisplays = onlineDisplayIDs() else {
             return "Impossible de lire la liste des écrans macOS."
         }
@@ -34,16 +38,36 @@ final class SidecarDisplayModeController {
             return "Aucun écran Sidecar détecté."
         }
         guard candidates.count == 1 else {
-            return "Plusieurs écrans AirPlay sont connectés; aucune modification n’a été faite."
+            return "Plusieurs écrans Sidecar sont connectés; aucune modification n’a été faite."
         }
         guard CGDisplayIsMain(display) == 0 else {
             return "L’écran Sidecar est l’écran principal; aucune modification n’a été faite."
         }
-        guard CGDisplayIsAlwaysInMirrorSet(display) == 0 else {
-            return "macOS ne permet pas de retirer cet écran Sidecar du groupe de recopie."
+
+        let mainDisplay = CGMainDisplayID()
+        guard mainDisplay != kCGNullDirectDisplay, onlineDisplays.contains(mainDisplay) else {
+            return "Impossible d’identifier l’écran principal du Mac."
         }
-        guard CGDisplayIsInMirrorSet(display) != 0 else {
+
+        let isMirrored = CGDisplayIsInMirrorSet(display) != 0
+        let mirrorMaster: CGDirectDisplayID
+        switch mode {
+        case .system:
             return nil
+        case .extended:
+            guard isMirrored else { return nil }
+            guard CGDisplayIsAlwaysInMirrorSet(display) == 0 else {
+                return "macOS ne permet pas de retirer cet écran Sidecar du groupe de recopie."
+            }
+            mirrorMaster = kCGNullDirectDisplay
+        case .mirrored:
+            if isMirrored, CGDisplayMirrorsDisplay(display) == mainDisplay {
+                return nil
+            }
+            guard CGDisplayIsAlwaysInMirrorSet(display) == 0 else {
+                return "macOS ne permet pas de changer le groupe de recopie de cet écran Sidecar."
+            }
+            mirrorMaster = mainDisplay
         }
 
         var configuration: CGDisplayConfigRef?
@@ -55,26 +79,31 @@ final class SidecarDisplayModeController {
             CGCancelDisplayConfiguration(configuration)
             return "L’écran Sidecar est devenu l’écran principal; aucune modification n’a été faite."
         }
+        guard mode != .mirrored || CGMainDisplayID() == mirrorMaster else {
+            CGCancelDisplayConfiguration(configuration)
+            return "L’écran principal du Mac a changé; aucune modification n’a été faite."
+        }
 
         let configureResult = CGConfigureDisplayMirrorOfDisplay(
             configuration,
             display,
-            kCGNullDirectDisplay
+            mirrorMaster
         )
         guard configureResult == .success else {
             CGCancelDisplayConfiguration(configuration)
             return "macOS a refusé la configuration de l’écran (\(configureResult.rawValue))."
         }
 
-        guard CGDisplayIsMain(display) == 0 else {
+        guard CGDisplayIsMain(display) == 0,
+              mode != .mirrored || CGMainDisplayID() == mirrorMaster else {
             CGCancelDisplayConfiguration(configuration)
-            return "L’écran Sidecar est devenu l’écran principal; aucune modification n’a été faite."
+            return "La disposition des écrans a changé pendant l’opération; aucune modification n’a été faite."
         }
 
         let completeResult = CGCompleteDisplayConfiguration(configuration, .forSession)
         guard completeResult == .success else {
             CGCancelDisplayConfiguration(configuration)
-            return "macOS n’a pas appliqué le mode étendu (\(completeResult.rawValue))."
+            return "macOS n’a pas appliqué le mode Sidecar (\(completeResult.rawValue))."
         }
         return nil
     }
