@@ -15,6 +15,10 @@ app; it does not modify SidecarKeeper's source, binary, formula or service.
 - Uses the official `sidecar-keeper status`, `pause` and `resume` commands.
 - Reads and validates SidecarKeeper's official configuration file, then restarts the
   Homebrew service when settings are saved.
+- Advanced settings can opt in to keeping the iPad as an extended display whenever a
+  connected Sidecar session is observed. This companion preference is separate from
+  Homebrew's configuration and only targets one external display whose name contains
+  “Sidecar”; it never changes the main display or another AirPlay display.
 
 **Disconnect iPad** first pauses SidecarKeeper, then runs `SidecarLauncher disconnect`
 for the connected device. If disconnection fails, automatic reconnection stays paused

@@ -2,6 +2,7 @@ import Foundation
 
 struct AdvancedSettings: Equatable, Sendable {
     var device = ""
+    var forceExtendedDisplay = false
     var interval = "15"
     var settle = "8"
     var timeout = "30"
@@ -9,6 +10,17 @@ struct AdvancedSettings: Equatable, Sendable {
     var usbMatch = "iPad"
     var launcher = ""
     var log = ""
+
+    func differsInKeeperConfiguration(from other: AdvancedSettings) -> Bool {
+        device != other.device
+            || interval != other.interval
+            || settle != other.settle
+            || timeout != other.timeout
+            || wired != other.wired
+            || usbMatch != other.usbMatch
+            || launcher != other.launcher
+            || log != other.log
+    }
 }
 
 enum ConfigurationApplyResult: Sendable {
@@ -47,7 +59,9 @@ enum SidecarKeeperConfiguration {
                 "Le fichier de configuration est un lien symbolique. Modifie-le avec SidecarKeeper ou dans le Terminal."
             )
         }
-        guard manager.fileExists(atPath: path) else { return AdvancedSettings() }
+        var settings = AdvancedSettings()
+        settings.forceExtendedDisplay = SidecarDisplayPreferences.forceExtendedDisplay
+        guard manager.fileExists(atPath: path) else { return settings }
 
         let data: Data
         do {
@@ -59,7 +73,6 @@ enum SidecarKeeperConfiguration {
             throw ConfigurationFileError.invalid("Le fichier de configuration n’est pas encodé en UTF-8.")
         }
 
-        var settings = AdvancedSettings()
         for (index, rawLine) in contents.components(separatedBy: .newlines).enumerated() {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }

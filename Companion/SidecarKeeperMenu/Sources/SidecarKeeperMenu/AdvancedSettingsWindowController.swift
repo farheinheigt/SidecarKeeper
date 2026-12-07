@@ -3,24 +3,22 @@ import SwiftUI
 
 @MainActor
 final class AdvancedSettingsWindowController: NSWindowController {
-    private var loadedSettings: AdvancedSettings
     private let model: AdvancedSettingsView.Model
     private let didApply: @MainActor () -> Void
 
     init(settings: AdvancedSettings, didApply: @escaping @MainActor () -> Void) {
-        loadedSettings = settings
         model = AdvancedSettingsView.Model(settings: settings)
         self.didApply = didApply
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 590, height: 530),
+            contentRect: NSRect(x: 0, y: 0, width: 590, height: 610),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         window.title = "Réglages SidecarKeeper"
         window.isReleasedWhenClosed = false
-        window.contentMinSize = NSSize(width: 520, height: 500)
+        window.contentMinSize = NSSize(width: 520, height: 560)
         window.standardWindowButton(.miniaturizeButton)?.isEnabled = false
         window.standardWindowButton(.zoomButton)?.isEnabled = false
         super.init(window: window)
@@ -40,24 +38,32 @@ final class AdvancedSettingsWindowController: NSWindowController {
     }
 
     func present(_ settings: AdvancedSettings) {
-        loadedSettings = settings
-        model.draft = settings
-        model.status = nil
+        model.reset(settings)
         NSApp.activate(ignoringOtherApps: true)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
     }
 
     private func saveSettings() {
-        guard !model.isApplying else { return }
+        guard !model.isApplying, model.hasChanges else { return }
         let candidate = model.draft
-        if candidate.wired && !loadedSettings.wired {
+        if candidate.wired && !model.original.wired {
             let alert = NSAlert()
             alert.messageText = "Activer la connexion USB uniquement ?"
             alert.informativeText = "Ce mode expérimental attend un câble USB et ne reprend pas en Wi‑Fi si l’iPad est débranché."
             alert.addButton(withTitle: "Activer et redémarrer")
             alert.addButton(withTitle: "Annuler")
             guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+
+        if !candidate.differsInKeeperConfiguration(from: model.original) {
+            SidecarDisplayPreferences.save(forceExtendedDisplay: candidate.forceExtendedDisplay)
+            model.markSaved(candidate)
+            model.status = candidate.forceExtendedDisplay
+                ? "Préférence enregistrée. Le mode étendu sera appliqué à la connexion Sidecar détectée."
+                : "Préférence enregistrée. La session affichée n’a pas été modifiée."
+            didApply()
+            return
         }
 
         model.isApplying = true
@@ -74,14 +80,17 @@ final class AdvancedSettingsWindowController: NSWindowController {
         model.isApplying = false
         switch result {
         case .applied:
-            loadedSettings = settings
+            SidecarDisplayPreferences.save(forceExtendedDisplay: settings.forceExtendedDisplay)
+            model.markSaved(settings)
             model.status = "Réglages appliqués. Le service Homebrew a redémarré."
             didApply()
         case .validationFailed:
             model.status = "SidecarKeeper a refusé la configuration. Le fichier précédent a été restauré."
         case .restartFailed:
-            loadedSettings = settings
+            SidecarDisplayPreferences.save(forceExtendedDisplay: settings.forceExtendedDisplay)
+            model.markSaved(settings)
             model.status = "Le fichier est enregistré, mais le service n’a pas redémarré. Lance brew services restart sidecarkeeper dans le Terminal."
+            didApply()
         case .failed(let message):
             model.status = message
         }

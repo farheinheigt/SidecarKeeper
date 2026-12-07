@@ -4,11 +4,31 @@ import SwiftUI
 struct AdvancedSettingsView: View {
     @MainActor
     final class Model: ObservableObject {
+        @Published private(set) var original: AdvancedSettings
         @Published var draft: AdvancedSettings
         @Published var status: String?
         @Published var isApplying = false
 
         init(settings: AdvancedSettings) {
+            original = settings
+            draft = settings
+        }
+
+        var hasChanges: Bool { draft != original }
+
+        var keeperConfigurationChanged: Bool {
+            draft.differsInKeeperConfiguration(from: original)
+        }
+
+        func reset(_ settings: AdvancedSettings) {
+            original = settings
+            draft = settings
+            status = nil
+            isApplying = false
+        }
+
+        func markSaved(_ settings: AdvancedSettings) {
+            original = settings
             draft = settings
         }
     }
@@ -23,6 +43,13 @@ struct AdvancedSettingsView: View {
                 Section("iPad") {
                     TextField("Cible", text: $model.draft.device, prompt: Text("Automatique · premier iPad joignable"))
                         .accessibilityLabel("Nom de l’iPad")
+                }
+                Section {
+                    Toggle("Toujours utiliser l’iPad comme affichage étendu", isOn: $model.draft.forceExtendedDisplay)
+                } header: {
+                    Text("Affichage Sidecar")
+                } footer: {
+                    Text("Le compagnon ne touche qu’à un écran externe dont le nom contient « Sidecar ». Il ne modifie jamais l’écran principal ni une TV AirPlay.")
                 }
                 Section("Délais (en secondes)") {
                     TextField("Vérification", text: $model.draft.interval, prompt: Text("15"))
@@ -66,7 +93,9 @@ struct AdvancedSettingsView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("L’enregistrement valide le fichier officiel puis redémarre le service Homebrew SidecarKeeper.")
+            Text(model.keeperConfigurationChanged
+                ? "Les réglages SidecarKeeper sont validés puis son service Homebrew est redémarré."
+                : "Cette préférence est propre au compagnon et ne redémarre pas le service Homebrew.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if let status = model.status {
@@ -78,9 +107,9 @@ struct AdvancedSettingsView: View {
                 Spacer()
                 Button("Fermer", action: close)
                     .keyboardShortcut(.cancelAction)
-                Button("Enregistrer et redémarrer", action: save)
+                Button(model.keeperConfigurationChanged ? "Enregistrer et redémarrer" : "Enregistrer", action: save)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(model.isApplying)
+                    .disabled(model.isApplying || !model.hasChanges)
             }
         }
     }
