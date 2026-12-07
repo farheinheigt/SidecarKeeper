@@ -39,6 +39,9 @@ final class SidecarDisplayModeController {
         guard CGDisplayIsMain(display) == 0 else {
             return "L’écran Sidecar est l’écran principal; aucune modification n’a été faite."
         }
+        guard CGDisplayIsAlwaysInMirrorSet(display) == 0 else {
+            return "macOS ne permet pas de retirer cet écran Sidecar du groupe de recopie."
+        }
         guard CGDisplayIsInMirrorSet(display) != 0 else {
             return nil
         }
@@ -68,7 +71,7 @@ final class SidecarDisplayModeController {
             return "L’écran Sidecar est devenu l’écran principal; aucune modification n’a été faite."
         }
 
-        let completeResult = CGCompleteDisplayConfiguration(configuration, .permanently)
+        let completeResult = CGCompleteDisplayConfiguration(configuration, .forSession)
         guard completeResult == .success else {
             CGCancelDisplayConfiguration(configuration)
             return "macOS n’a pas appliqué le mode étendu (\(completeResult.rawValue))."

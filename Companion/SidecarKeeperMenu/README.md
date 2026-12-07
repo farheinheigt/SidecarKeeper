@@ -18,7 +18,8 @@ app; it does not modify SidecarKeeper's source, binary, formula or service.
 - Advanced settings can opt in to keeping the iPad as an extended display whenever a
   connected Sidecar session is observed. This companion preference is separate from
   Homebrew's configuration and only targets one external display whose name contains
-  “Sidecar”; it never changes the main display or another AirPlay display.
+  “Sidecar”; it never changes the main display or another AirPlay display. The display
+  change is limited to the current macOS login session.
 
 **Disconnect iPad** first pauses SidecarKeeper, then runs `SidecarLauncher disconnect`
 for the connected device. If disconnection fails, automatic reconnection stays paused

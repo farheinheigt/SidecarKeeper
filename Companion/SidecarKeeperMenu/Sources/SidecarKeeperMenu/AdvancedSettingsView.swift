@@ -49,7 +49,7 @@ struct AdvancedSettingsView: View {
                 } header: {
                     Text("Affichage Sidecar")
                 } footer: {
-                    Text("Le compagnon ne touche qu’à un écran externe dont le nom contient « Sidecar ». Il ne modifie jamais l’écran principal ni une TV AirPlay.")
+                    Text("Le compagnon ne touche qu’à un écran externe dont le nom contient « Sidecar ». Il ne modifie jamais l’écran principal ni une TV AirPlay. Le changement de disposition est limité à la session macOS courante.")
                 }
                 Section("Délais (en secondes)") {
                     TextField("Vérification", text: $model.draft.interval, prompt: Text("15"))
